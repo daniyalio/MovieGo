@@ -1,42 +1,25 @@
-import {createContext, useState, useContext, useEffect} from "react"
+/* eslint-disable react/prop-types, react-refresh/only-export-components */
+import { createContext, useContext, useEffect, useState } from "react";
 
-const MovieContext = createContext()
+const MovieContext = createContext();
+export const useMovieContext = () => useContext(MovieContext);
 
-export const useMovieContext = () => useContext(MovieContext)
-
-export const MovieProvider = ({children}) => {
-    const [favorites, setFavorites] = useState([])
-
-    useEffect(() => {
-        const storedFavs = localStorage.getItem("favorites")
-
-        if (storedFavs) setFavorites(JSON.parse(storedFavs))
-    }, [])
-
-    useEffect(() => {
-        localStorage.setItem('favorites', JSON.stringify(favorites))
-    }, [favorites])
-
-    const addToFavorites = (movie) => {
-        setFavorites(prev => [...prev, movie])
+export function MovieProvider({ children }) {
+  const [watchlist, setWatchlist] = useState([]);
+  useEffect(() => {
+    const saved = localStorage.getItem("moviego-watchlist") || localStorage.getItem("favorites");
+    if (saved) {
+      try { setWatchlist(JSON.parse(saved).map((movie) => ({ ...movie, status: movie.status || "to-watch", rating: movie.rating || 0, note: movie.note || "" }))); }
+      catch { localStorage.removeItem("moviego-watchlist"); }
     }
-
-    const removeFromFavorites = (movieId) => {
-        setFavorites(prev => prev.filter(movie => movie.id !== movieId))
-    }
-    
-    const isFavorite = (movieId) => {
-        return favorites.some(movie => movie.id === movieId)
-    }
-
-    const value = {
-        favorites,
-        addToFavorites,
-        removeFromFavorites,
-        isFavorite
-    }
-
-    return <MovieContext.Provider value={value}>
-        {children}
-    </MovieContext.Provider>
+  }, []);
+  useEffect(() => localStorage.setItem("moviego-watchlist", JSON.stringify(watchlist)), [watchlist]);
+  const addToWatchlist = (movie) => setWatchlist((items) => items.some((item) => item.id === movie.id) ? items : [...items, { ...movie, status: "to-watch", rating: 0, note: "" }]);
+  const removeFromWatchlist = (id) => setWatchlist((items) => items.filter((movie) => movie.id !== id));
+  const updateMovie = (id, changes) => setWatchlist((items) => items.map((movie) => movie.id === id ? { ...movie, ...changes } : movie));
+  const isInWatchlist = (id) => watchlist.some((movie) => movie.id === id);
+  return <MovieContext.Provider value={{ watchlist, favorites: watchlist, addToWatchlist, removeFromWatchlist, updateMovie, isInWatchlist, isFavorite: isInWatchlist, addToFavorites: addToWatchlist, removeFromFavorites: removeFromWatchlist }}>{children}</MovieContext.Provider>;
 }
+
+
+
